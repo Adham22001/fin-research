@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Saudi Aramco — Equity Valuation &amp; Risk Premium Analysis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Syne:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --green: #005b3b;
+    --green-light: rgba(0,91,59,0.08);
+    --green-border: rgba(0,91,59,0.28);
+    --text-primary: #1a1a18;
+    --text-secondary: #5a5a56;
+    --text-tertiary: #9a9890;
+    --border: rgba(180,178,169,0.35);
+    --border-strong: rgba(180,178,169,0.55);
+    --surface: rgba(255,255,255,0.62);
+    --surface-alt: rgba(248,248,245,0.7);
+    --bg: #f2f4f0;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --text-primary: #edecea;
+      --text-secondary: #a8a6a0;
+      --text-tertiary: #6a6864;
+      --border: rgba(120,118,110,0.3);
+      --border-strong: rgba(120,118,110,0.5);
+      --surface: rgba(36,40,36,0.75);
+      --surface-alt: rgba(30,34,30,0.8);
+      --bg: #1a1f1d;
+      --green-light: rgba(0,91,59,0.12);
+      --green-border: rgba(0,150,90,0.35);
+    }
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    color: var(--text-primary);
+    background: var(--bg);
+    min-height: 100vh;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  canvas#bgCanvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+  }
+
+  /* ── topbar ── */
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 13px 0;
+    border-bottom: 0.5px solid var(--border);
+    margin-bottom: 0;
+  }
+  .topbar-l, .topbar-r {
+    font-size: 10px;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+  }
+
+  /* ── hero ── */
+  .hero {
+    padding: 52px 0 40px;
+    border-bottom: 0.5px solid var(--border);
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 24px;
+    align-items: end;
+  }
+  .co-row { display: flex; align-items: center; gap: 13px; margin-bottom: 18px; }
+  .co-logo {
+    width: 40px; height: 40px; border-radius: 9px;
+    background: var(--green);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .co-logo svg { width: 22px; height: 22px; }
+  .co-name { font-size: 12px; font-weight: 500; color: var(--text-primary); }
+  .co-tick { font-size: 10px; color: var(--text-tertiary); margin-top: 2px; }
+  .hero-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 40px; font-weight: 500; line-height: 1.1;
+    color: var(--text-primary);
+    margin-bottom: 12px;
+  }
+  .hero-sub {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic; font-size: 16px;
+    color: var(--text-secondary); line-height: 1.65;
+    max-width: 520px;
+  }
+  .badge {
+    display: inline-block;
+    border: 0.5px solid var(--border-strong);
+    border-radius: 4px; padding: 4px 10px;
+    font-size: 10px; font-weight: 500;
+    color: var(--text-tertiary);
+    letter-spacing: 0.08em; text-transform: uppercase;
+    margin-top: 14px;
+  }
+  .hero-meta { text-align: right; }
+  .meta-date { font-size: 11px; color: var(--text-tertiary); margin-bottom: 6px; }
+  .status-pill {
+    display: inline-block;
+    border: 0.5px solid var(--border-strong);
+    border-radius: 4px; padding: 4px 10px;
+    font-size: 10px; font-weight: 500;
+    color: var(--text-secondary); letter-spacing: 0.07em; text-transform: uppercase;
+  }
+
+  /* ── section layout ── */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; }
+  .sec {
+    padding: 32px 0;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .sec + .sec { border-left: none; }
+  .grid2 .sec:nth-child(odd) { padding-right: 32px; border-right: 0.5px solid var(--border); }
+  .grid2 .sec:nth-child(even) { padding-left: 32px; }
+  .sec-full { grid-column: 1 / -1; padding-left: 0; padding-right: 0; border-right: none !important; }
+
+  .slabel {
+    font-size: 10px; letter-spacing: 0.13em;
+    text-transform: uppercase; color: var(--text-tertiary);
+    margin-bottom: 20px;
+  }
+
+  /* ── sliders ── */
+  .slider-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 28px; }
+  .slider-block { }
+  .slider-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
+  .slider-lbl { font-size: 11px; color: var(--text-secondary); }
+  .slider-val { font-family: 'Cormorant Garamond', serif; font-size: 18px; font-weight: 500; color: var(--text-primary); }
+  .slider-hints { display: flex; justify-content: space-between; font-size: 9px; color: var(--text-tertiary); margin-top: 4px; }
+  input[type=range] {
+    width: 100%; height: 4px;
+    -webkit-appearance: none; appearance: none;
+    background: var(--border-strong);
+    border-radius: 2px; outline: none; cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--green); cursor: pointer;
+    border: 2px solid white;
+    box-shadow: 0 0 0 1px var(--green);
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--green); cursor: pointer; border: 2px solid white;
+  }
+
+  /* ── metric cards ── */
+  .m4 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .mc {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 9px; padding: 14px 16px;
+  }
+  .mc.hl { background: var(--green-light); border-color: var(--green-border); }
+  .mc-lbl { font-size: 10px; color: var(--text-secondary); margin-bottom: 6px; line-height: 1.45; }
+  .mc-val { font-family: 'Cormorant Garamond', serif; font-size: 26px; font-weight: 500; color: var(--text-primary); line-height: 1; }
+  .mc.hl .mc-val { color: var(--green); }
+  .mc-note { font-size: 9px; color: var(--text-tertiary); margin-top: 5px; }
+
+  /* ── data rows ── */
+  .rows { }
+  .row {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 9px 0; border-bottom: 0.5px solid var(--border); gap: 12px;
+  }
+  .row:last-child { border-bottom: none; }
+  .row-n { font-size: 11px; color: var(--text-secondary); line-height: 1.4; }
+  .row-v { font-family: 'Cormorant Garamond', serif; font-size: 18px; font-weight: 500; color: var(--text-primary); white-space: nowrap; }
+
+  /* ── formulas ── */
+  .fbox {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 8px; padding: 13px 16px;
+    font-size: 11px; color: var(--text-secondary);
+    line-height: 1.8; margin-bottom: 10px;
+  }
+  .fbox:last-child { margin-bottom: 0; }
+  .fbox b { font-weight: 500; color: var(--text-primary); }
+
+  /* ── chart ── */
+  .chart-legend { display: flex; gap: 16px; margin-bottom: 10px; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-secondary); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+  .chart-wrap { position: relative; width: 100%; height: 240px; }
+
+  /* ── verdict ── */
+  .verdict {
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px; padding: 30px 0;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .vitem { border-left: 2px solid var(--border-strong); padding-left: 16px; }
+  .vhead { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-tertiary); margin-bottom: 6px; }
+  .vval { font-family: 'Cormorant Garamond', serif; font-size: 20px; font-weight: 500; color: var(--text-primary); margin-bottom: 4px; }
+  .vsub { font-size: 10px; color: var(--text-secondary); line-height: 1.5; }
+
+  /* ── methodology ── */
+  .methodology {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 16px; line-height: 1.85;
+    color: var(--text-secondary);
+    columns: 2; column-gap: 40px;
+  }
+
+  /* ── tools bar ── */
+  .tools-bar {
+    display: flex; align-items: center; gap: 20px;
+    flex-wrap: wrap; padding: 24px 0;
+  }
+  .tlbl { font-size: 10px; letter-spacing: 0.13em; text-transform: uppercase; color: var(--text-tertiary); flex-shrink: 0; }
+  .tags { display: flex; flex-wrap: wrap; gap: 7px; }
+  .tag {
+    border: 0.5px solid var(--border-strong); border-radius: 4px;
+    padding: 4px 10px; font-size: 10px; color: var(--text-secondary);
+  }
+
+  /* ── footer ── */
+  .footer {
+    text-align: center; padding: 32px 0 0;
+    font-size: 10px; color: var(--text-tertiary);
+    letter-spacing: 0.07em; border-top: 0.5px solid var(--border);
+  }
+
+  @media (max-width: 640px) {
+    .hero { grid-template-columns: 1fr; }
+    .hero-meta { text-align: left; }
+    .grid2 { grid-template-columns: 1fr; }
+    .grid2 .sec:nth-child(odd) { padding-right: 0; border-right: none; }
+    .grid2 .sec:nth-child(even) { padding-left: 0; }
+    .slider-grid { grid-template-columns: 1fr; }
+    .verdict { grid-template-columns: 1fr; }
+    .methodology { columns: 1; }
+    .hero-title { font-size: 30px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+
+<div class="wrap">
+
+  <div class="topbar">
+    <span class="topbar-l">Equity Valuation Report &nbsp;·&nbsp; Saudi Aramco</span>
+    <span class="topbar-r">April 2025 – May 2025</span>
+  </div>
+
+  <div class="hero">
+    <div>
+      <div class="co-row">
+        <div class="co-logo">
+          <svg viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="11" cy="11" r="8" fill="white" opacity="0.12"/>
+            <circle cx="11" cy="11" r="4.5" fill="white" opacity="0.25"/>
+            <path d="M11 8v6M8.5 11h5" stroke="white" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <p class="co-name">Saudi Arabian Oil Company</p>
+          <p class="co-tick">TADAWUL: 2222 &nbsp;·&nbsp; Dhahran, Kingdom of Saudi Arabia</p>
+        </div>
+      </div>
+      <h1 class="hero-title">Cost of Equity &amp; Risk<br>Premium Analysis</h1>
+      <p class="hero-sub">A CAPM-based equity valuation study applying the Hamada equation and Damodaran risk premium benchmarks to Saudi Aramco's 2024 financials. Adjust the sliders to explore sensitivity across key assumptions.</p>
+      <span class="badge">Interactive Model &nbsp;·&nbsp; 2024 Actuals</span>
+    </div>
+    <div class="hero-meta">
+      <p class="meta-date">April 2025 – May 2025</p>
+      <span class="status-pill">Completed</span>
+    </div>
+  </div>
+
+  <!-- SLIDERS -->
+  <div class="sec sec-full" style="border-bottom:0.5px solid var(--border);">
+    <p class="slabel">Adjust model inputs</p>
+    <div class="slider-grid">
+      <div class="slider-block">
+        <div class="slider-head">
+          <span class="slider-lbl">Beta (levered)</span>
+          <span class="slider-val" id="beta-out">0.65</span>
+        </div>
+        <input type="range" id="beta" min="0.30" max="1.50" step="0.01" value="0.65">
+        <div class="slider-hints"><span>0.30</span><span>Aramco actual: 0.65</span><span>1.50</span></div>
+      </div>
+      <div class="slider-block">
+        <div class="slider-head">
+          <span class="slider-lbl">Risk-free rate (Rf)</span>
+          <span class="slider-val" id="rf-out">4.50%</span>
+        </div>
+        <input type="range" id="rf" min="2.0" max="8.0" step="0.1" value="4.5">
+        <div class="slider-hints"><span>2.0%</span><span>KSA 10yr Sukuk: 4.50%</span><span>8.0%</span></div>
+      </div>
+      <div class="slider-block">
+        <div class="slider-head">
+          <span class="slider-lbl">Equity risk premium (ERP)</span>
+          <span class="slider-val" id="erp-out">6.20%</span>
+        </div>
+        <input type="range" id="erp" min="3.0" max="10.0" step="0.1" value="6.2">
+        <div class="slider-hints"><span>3.0%</span><span>Damodaran KSA: 6.20%</span><span>10.0%</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid2">
+
+    <!-- LIVE METRICS -->
+    <div class="sec">
+      <p class="slabel">Live output metrics</p>
+      <div class="m4">
+        <div class="mc hl">
+          <p class="mc-lbl">Cost of equity (CAPM)</p>
+          <p class="mc-val" id="coe">8.53%</p>
+          <p class="mc-note">Rf + β × ERP</p>
+        </div>
+        <div class="mc hl">
+          <p class="mc-lbl">Implied share value</p>
+          <p class="mc-val" id="implied">SAR 29.80</p>
+          <p class="mc-note">Gordon Growth, g = 3.95%</p>
+        </div>
+        <div class="mc">
+          <p class="mc-lbl">Risk premium component</p>
+          <p class="mc-val" id="erp-disp">4.03%</p>
+          <p class="mc-note">β × ERP</p>
+        </div>
+        <div class="mc">
+          <p class="mc-lbl">Return above risk-free</p>
+          <p class="mc-val" id="above-rf">4.03%</p>
+          <p class="mc-note">Excess return for risk taken</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- FIXED INPUTS -->
+    <div class="sec">
+      <p class="slabel">Fixed model inputs (2024 actuals)</p>
+      <div class="rows">
+        <div class="row"><span class="row-n">Beta — unlevered (Hamada)</span><span class="row-v">0.59</span></div>
+        <div class="row"><span class="row-n">Debt / equity ratio</span><span class="row-v">0.17</span></div>
+        <div class="row"><span class="row-n">Blended effective tax rate</span><span class="row-v">46.0%</span></div>
+        <div class="row"><span class="row-n">Dividend per share (annual)</span><span class="row-v">SAR 1.33</span></div>
+        <div class="row"><span class="row-n">Dividend growth rate (g)</span><span class="row-v">3.95%</span></div>
+        <div class="row"><span class="row-n">Market price (Tadawul)</span><span class="row-v">SAR 27.58</span></div>
+      </div>
+    </div>
+
+    <!-- CHART -->
+    <div class="sec sec-full">
+      <p class="slabel">Expected return vs. beta — sensitivity curve</p>
+      <div class="chart-legend">
+        <span class="legend-item"><span class="legend-dot" style="background:#005b3b;"></span>Expected return (CAPM)</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#B4B2A9;border:1px dashed #888;"></span>Risk-free rate (Rf)</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#005b3b;border-radius:50%;border:2px solid white;outline:1.5px solid #005b3b;"></span>Aramco (current β)</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="mainChart" role="img" aria-label="Line chart showing expected return rising with beta, anchored by the risk-free rate.">Expected return rises with beta based on CAPM inputs. Aramco's actual beta of 0.65 is highlighted.</canvas>
+      </div>
+    </div>
+
+    <!-- FORMULAS -->
+    <div class="sec">
+      <p class="slabel">Formulas applied</p>
+      <div class="fbox">
+        <b>CAPM: Re = Rf + β × ERP</b><br>
+        Re = <span id="f-rf">4.50</span>% + <span id="f-beta">0.65</span> × <span id="f-erp">6.20</span>%<br>
+        <b>Re = <span id="f-result">8.53</span>%</b>
+      </div>
+      <div class="fbox">
+        <b>Hamada equation: βu = βl ÷ [1 + (1 − t) × D/E]</b><br>
+        βu = 0.65 ÷ [1 + 0.54 × 0.17]<br>
+        <b>βu = 0.59</b>
+      </div>
+      <div class="fbox">
+        <b>Gordon Growth Model: P = D₁ ÷ (Re − g)</b><br>
+        P = 1.37 ÷ (<span id="f-coe2">8.53</span>% − 3.95%)<br>
+        <b>P = SAR <span id="f-implied">29.80</span></b>
+      </div>
+    </div>
+
+    <!-- FINANCIALS -->
+    <div class="sec">
+      <p class="slabel">Company financials (FY 2024)</p>
+      <div class="rows">
+        <div class="row"><span class="row-n">Total revenue</span><span class="row-v">$480.6B</span></div>
+        <div class="row"><span class="row-n">Net income</span><span class="row-v">$106.2B</span></div>
+        <div class="row"><span class="row-n">Total shareholders' equity</span><span class="row-v">$386.7B</span></div>
+        <div class="row"><span class="row-n">Total dividends declared</span><span class="row-v">$124.2B</span></div>
+        <div class="row"><span class="row-n">Dividend yield (TTM)</span><span class="row-v">4.99%</span></div>
+        <div class="row"><span class="row-n">Upstream EBIT</span><span class="row-v">$213.6B</span></div>
+        <div class="row"><span class="row-n">Capital expenditures</span><span class="row-v">$48.3B</span></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- VERDICT -->
+  <div class="verdict">
+    <div class="vitem">
+      <p class="vhead">Valuation signal</p>
+      <p class="vval" id="v-signal">Mildly undervalued</p>
+      <p class="vsub" id="v-signal-sub">Market SAR 27.58 vs. implied SAR 29.80</p>
+    </div>
+    <div class="vitem">
+      <p class="vhead">Risk profile</p>
+      <p class="vval">Below-market risk</p>
+      <p class="vsub">β = 0.65 &nbsp;·&nbsp; Low leverage (D/E 0.17)</p>
+    </div>
+    <div class="vitem">
+      <p class="vhead">Income characteristics</p>
+      <p class="vval">Strong dividend payer</p>
+      <p class="vsub">$124.2B declared &nbsp;·&nbsp; 4.99% yield &nbsp;·&nbsp; quarterly</p>
+    </div>
+  </div>
+
+  <!-- METHODOLOGY -->
+  <div class="sec sec-full">
+    <p class="slabel">Methodology &amp; analytical notes</p>
+    <p class="methodology">
+      This study applies the Capital Asset Pricing Model to estimate Saudi Aramco's cost of equity using verified 2024 market and financial data. The risk-free rate is anchored to the 10-year Saudi government sukuk yield, approximated at 4.50%, consistent with the Kingdom's sovereign yield curve following SAMA's alignment with U.S. Federal Reserve rate policy. The equity risk premium of 6.20% reflects Damodaran's country risk premium framework for Saudi Arabia, incorporating a base mature market ERP adjusted for sovereign credit and political risk.
+      <br><br>
+      Beta was sourced from Tadawul-listed trading data at 0.65, indicating that Aramco's equity moves less than the broader market — reflective of its dominant state-backed position and stable cash flows. The Hamada equation was applied to strip out financial leverage and arrive at an unlevered beta of 0.59, using Aramco's 2024 debt-to-equity ratio of 0.17 and a blended effective tax rate of 46%, weighted between the 50% upstream and 20% downstream rates disclosed in the annual report. The implied share value of SAR 29.80 was derived through the Gordon Growth Model, using a dividend growth rate of approximately 3.95% — consistent with Aramco's five-year dividend trajectory — as the terminal growth assumption.
+    </p>
+  </div>
+
+  <!-- TOOLS -->
+  <div class="tools-bar">
+    <span class="tlbl">Tools &amp; frameworks</span>
+    <div class="tags">
+      <span class="tag">Microsoft Excel</span>
+      <span class="tag">CAPM</span>
+      <span class="tag">Hamada Equation</span>
+      <span class="tag">Gordon Growth Model</span>
+      <span class="tag">Damodaran ERP Framework</span>
+      <span class="tag">Aramco 2024 Annual Report</span>
+      <span class="tag">Tadawul Market Data</span>
+      <span class="tag">Sensitivity Analysis</span>
+    </div>
+  </div>
+
+  <div class="footer">
+    Financial Analysis Report &nbsp;·&nbsp; April 2025 – May 2025 &nbsp;·&nbsp; Data sourced from Aramco 2024 Annual Report &amp; Tadawul
+  </div>
+
+</div>
+
+<script>
+const bgCanvas = document.getElementById('bgCanvas');
+const bgCtx = bgCanvas.getContext('2d');
+
+function drawBg() {
+  const W = window.innerWidth;
+  const H = document.body.scrollHeight;
+  bgCanvas.width = W;
+  bgCanvas.height = H;
+  bgCtx.clearRect(0, 0, W, H);
+
+  const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  bgCtx.fillStyle = isDark ? '#1a1f1d' : '#f2f4f0';
+  bgCtx.fillRect(0, 0, W, H);
+
+  bgCtx.strokeStyle = isDark ? 'rgba(0,91,59,0.06)' : 'rgba(0,91,59,0.055)';
+  bgCtx.lineWidth = 0.7;
+  const spacing = 42;
+  for (let x = -H; x <= W + H; x += spacing) {
+    bgCtx.beginPath();
+    bgCtx.moveTo(x, 0);
+    bgCtx.lineTo(x + H, H);
+    bgCtx.stroke();
+  }
+
+  const circleColor = isDark ? 'rgba(0,91,59,0.06)' : 'rgba(0,91,59,0.05)';
+  [[W * 0.92, H * 0.06, [420, 280, 160]], [W * 0.06, H * 0.94, [320, 200]]].forEach(([cx, cy, radii]) => {
+    radii.forEach(r => {
+      bgCtx.beginPath();
+      bgCtx.arc(cx, cy, r, 0, Math.PI * 2);
+      bgCtx.strokeStyle = circleColor;
+      bgCtx.lineWidth = 0.5;
+      bgCtx.stroke();
+    });
+  });
+}
+
+const betas = [0.30,0.40,0.50,0.60,0.65,0.70,0.80,0.90,1.00,1.10,1.20,1.30,1.40,1.50];
+let currentBeta = 0.65, currentRf = 4.5, currentErp = 6.2;
+const D1 = 1.37, g = 3.95, mktPrice = 27.58;
+
+const chartCtx = document.getElementById('mainChart').getContext('2d');
+const mainChart = new Chart(chartCtx, {
+  type: 'line',
+  data: {
+    labels: betas.map(b => 'β ' + b.toFixed(2)),
+    datasets: [
+      {
+        label: 'Expected return',
+        data: betas.map(b => parseFloat((currentRf + b * currentErp).toFixed(2))),
+        borderColor: '#005b3b',
+        backgroundColor: 'rgba(0,91,59,0.07)',
+        borderWidth: 2,
+        pointRadius: betas.map(b => Math.abs(b - 0.65) < 0.005 ? 7 : 3),
+        pointBackgroundColor: '#005b3b',
+        tension: 0.3,
+        fill: true
+      },
+      {
+        label: 'Risk-free rate',
+        data: betas.map(() => currentRf),
+        borderColor: '#B4B2A9',
+        borderWidth: 1.5,
+        borderDash: [5, 4],
+        pointRadius: 0,
+        fill: false
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label: ctx => {
+            const b = betas[ctx.dataIndex];
+            if (ctx.datasetIndex === 0) return (Math.abs(b - currentBeta) < 0.006 ? 'Aramco: ' : 'Return: ') + ctx.parsed.y.toFixed(2) + '%';
+            return 'Rf: ' + ctx.parsed.y.toFixed(2) + '%';
+          }
+        }
+      }
+    },
+    scales: {
+      x: {
+        grid: { color: 'rgba(130,130,120,0.08)' },
+        ticks: { font: { size: 10, family: 'Syne' }, color: '#888780', maxRotation: 0 }
+      },
+      y: {
+        grid: { color: 'rgba(130,130,120,0.08)' },
+        ticks: { font: { size: 10, family: 'Syne' }, color: '#888780', callback: v => v.toFixed(1) + '%' },
+        min: 1, max: 20
+      }
+    }
+  }
+});
+
+function recompute() {
+  const coe = currentRf + currentBeta * currentErp;
+  const aboveRf = currentBeta * currentErp;
+  const diff = coe - g;
+  const implied = diff > 0.5 ? (D1 / (diff / 100)).toFixed(2) : null;
+
+  document.getElementById('coe').textContent = coe.toFixed(2) + '%';
+  document.getElementById('implied').textContent = implied ? 'SAR ' + implied : 'N/A';
+  document.getElementById('erp-disp').textContent = aboveRf.toFixed(2) + '%';
+  document.getElementById('above-rf').textContent = aboveRf.toFixed(2) + '%';
+  document.getElementById('f-rf').textContent = currentRf.toFixed(2);
+  document.getElementById('f-beta').textContent = currentBeta.toFixed(2);
+  document.getElementById('f-erp').textContent = currentErp.toFixed(2);
+  document.getElementById('f-result').textContent = coe.toFixed(2);
+  document.getElementById('f-coe2').textContent = coe.toFixed(2);
+  document.getElementById('f-implied').textContent = implied || 'N/A';
+
+  if (implied) {
+    const imp = parseFloat(implied);
+    const pct = (((imp - mktPrice) / mktPrice) * 100).toFixed(1);
+    const diff2 = imp - mktPrice;
+    if (diff2 > 1.5) {
+      document.getElementById('v-signal').textContent = 'Undervalued';
+      document.getElementById('v-signal-sub').textContent = 'Implied SAR ' + imp.toFixed(2) + ' vs. market SAR ' + mktPrice + ' (+' + pct + '%)';
+    } else if (diff2 < -1.5) {
+      document.getElementById('v-signal').textContent = 'Overvalued';
+      document.getElementById('v-signal-sub').textContent = 'Implied SAR ' + imp.toFixed(2) + ' vs. market SAR ' + mktPrice + ' (' + pct + '%)';
+    } else {
+      document.getElementById('v-signal').textContent = 'Fairly valued';
+      document.getElementById('v-signal-sub').textContent = 'Implied SAR ' + imp.toFixed(2) + ' near market SAR ' + mktPrice;
+    }
+  }
+
+  const newReturns = betas.map(b => parseFloat((currentRf + b * currentErp).toFixed(2)));
+  const newRf = betas.map(() => currentRf);
+  mainChart.data.datasets[0].data = newReturns;
+  mainChart.data.datasets[0].pointRadius = betas.map(b => Math.abs(b - currentBeta) < 0.006 ? 7 : 3);
+  mainChart.data.datasets[1].data = newRf;
+  const allVals = [...newReturns, currentRf];
+  mainChart.options.scales.y.min = Math.max(0, Math.floor(Math.min(...allVals)) - 1);
+  mainChart.options.scales.y.max = Math.ceil(Math.max(...allVals)) + 1;
+  mainChart.update('none');
+}
+
+document.getElementById('beta').addEventListener('input', e => {
+  currentBeta = parseFloat(e.target.value);
+  document.getElementById('beta-out').textContent = currentBeta.toFixed(2);
+  recompute();
+});
+document.getElementById('rf').addEventListener('input', e => {
+  currentRf = parseFloat(e.target.value);
+  document.getElementById('rf-out').textContent = currentRf.toFixed(2) + '%';
+  recompute();
+});
+document.getElementById('erp').addEventListener('input', e => {
+  currentErp = parseFloat(e.target.value);
+  document.getElementById('erp-out').textContent = currentErp.toFixed(2) + '%';
+  recompute();
+});
+
+window.addEventListener('load', () => { drawBg(); });
+window.addEventListener('resize', drawBg);
+</script>
+</body>
+</html>
